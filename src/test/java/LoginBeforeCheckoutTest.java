@@ -75,7 +75,8 @@ public class LoginBeforeCheckoutTest extends BaseTest {
 
         List<ProductComponent> products = loggedInHomePage.getFeaturedItems(3);
         List<OrderItem> expectedItems = products.stream()
-                .map(product -> new OrderItem(product.getDescription().getText(), product.getPrice().getText()))
+                .map(product -> new OrderItem(product.getDescription().getDomProperty("textContent").strip(),
+                        product.getPrice().getText()))
                 .toList();
 
         loggedInHomePage.clickFeaturedItemsAddToCardButtons(products);
