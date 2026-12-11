@@ -1,10 +1,14 @@
 package page;
 
+import java.time.Duration;
 import java.util.List;
 
 import constant.LoggedInHomePageConstants;
+import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import setup.DriverFactory;
 
@@ -39,8 +43,16 @@ public class LoggedInHomePage extends BasePage<LoggedInHomePage> {
     }
 
     public void clickFeaturedItemsAddToCardButtons(final List<ProductComponent> products) {
+        WebDriverWait wait = new WebDriverWait(DriverFactory.getDriver(), Duration.ofSeconds(5));
+        wait.ignoring(ElementClickInterceptedException.class);
         for (ProductComponent product : products) {
-            clickButton(product.getAddToCartButton());
+            WebElement button = waitForElementToBeDisplayed(product.getAddToCartButton());
+            wait.until(driver -> {
+                ((JavascriptExecutor) driver).executeScript(
+                        "arguments[0].scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'})", button);
+                button.click();
+                return true;
+            });
             clickContinueShoppingButton();
         }
     }
