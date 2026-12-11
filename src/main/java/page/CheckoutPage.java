@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import constant.CheckoutPageConstants;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import setup.DriverFactory;
@@ -16,11 +17,8 @@ public class CheckoutPage extends BasePage<CheckoutPage> {
     @FindBy(xpath = CheckoutPageConstants.BILLING_ADDRESS_ITEMS_LOCATOR)
     List<WebElement> billingAddressItems;
 
-    @FindBy(xpath = CheckoutPageConstants.REVIEW_YOUR_ORDER_DESCRIPTIONS_LOCATOR)
-    List<WebElement> reviewYourOrderDescriptions;
-
-    @FindBy(xpath = CheckoutPageConstants.REVIEW_YOUR_ORDER_PRICES_LOCATOR)
-    List<WebElement> reviewYourOrderPrices;
+    @FindBy(xpath = CheckoutPageConstants.ORDER_ROWS_LOCATOR)
+    List<WebElement> orderRows;
 
     @FindBy(xpath = CheckoutPageConstants.COMMENT_FIELD_LOCATOR)
     WebElement commentField;
@@ -48,22 +46,14 @@ public class CheckoutPage extends BasePage<CheckoutPage> {
         return billingAddressItemsTexts;
     }
 
-    //    Could be mapped as one 'Review Your Order' table class
-    public List<String> getReviewYourOrderDescriptions() {
-        List<String> reviewYourOrderDescriptionsTexts = new ArrayList<>();
-        for (WebElement reviewYourOrderDescription : reviewYourOrderDescriptions) {
-            reviewYourOrderDescriptionsTexts.add(reviewYourOrderDescription.getText());
+    public List<OrderItem> getOrderItems() {
+        List<OrderItem> items = new ArrayList<>();
+        for (WebElement row : orderRows) {
+            String description = row.findElement(By.xpath(CheckoutPageConstants.ORDER_DESCRIPTION_LOCATOR)).getText();
+            String price = row.findElement(By.xpath(CheckoutPageConstants.ORDER_PRICE_LOCATOR)).getText();
+            items.add(new OrderItem(description, price));
         }
-        return reviewYourOrderDescriptionsTexts;
-    }
-
-    //    Could be mapped as one 'Review Your Order' table class
-    public List<String> getReviewYourOrderPrices() {
-        List<String> reviewYourOrderPricesTexts = new ArrayList<>();
-        for (WebElement reviewYourOrderPrice : reviewYourOrderPrices) {
-            reviewYourOrderPricesTexts.add(reviewYourOrderPrice.getText());
-        }
-        return reviewYourOrderPricesTexts;
+        return items;
     }
 
     public void fillCommentField(final String comment) {

@@ -1,5 +1,5 @@
+import org.testng.Assert;
 import org.testng.annotations.Test;
-import org.testng.asserts.SoftAssert;
 import page.AccountCreatedPage;
 import page.AccountDeletedPage;
 import page.LoggedInHomePage;
@@ -7,10 +7,10 @@ import page.LoggedOutHomePage;
 import page.LoginSignupPage;
 import page.SignupPage;
 import setup.BaseTest;
+import util.AccountApi;
 
 public class RegisterUserTest extends BaseTest {
 
-    SoftAssert softAssert = new SoftAssert();
     LoggedOutHomePage loggedOutHomePage;
     LoggedInHomePage loggedInHomePage;
     LoginSignupPage loginSignUpPage;
@@ -24,32 +24,17 @@ public class RegisterUserTest extends BaseTest {
 
         loginSignUpPage = loggedOutHomePage.getHeader().clickLoginSignUpButton();
 
-        softAssert.assertEquals(
-                loginSignUpPage.getNewUserSignUpTitle().getText(),
-                "New User Signup!",
-                String.format(
-                        "Element text is %s instead of %s",
-                        loginSignUpPage.getNewUserSignUpTitle().getText(),
-                        "New User Signup!"
-                )
-        );
+        Assert.assertEquals(loginSignUpPage.getNewUserSignUpTitle().getText(), "New User Signup!");
 
+        AccountApi newAccount = new AccountApi();
         loginSignUpPage.fillNameField("Tester");
-        loginSignUpPage.fillEmailField("Tester@yopmail.com");
+        loginSignUpPage.fillEmailField(newAccount.getEmail());
 
         signupPage = loginSignUpPage.clickSignupButton();
 
-        softAssert.assertEquals(
-                signupPage.getEnterAccountInfoTitle().getText(),
-                "ENTER ACCOUNT INFORMATION",
-                String.format(
-                        "Element text is %s instead of %s",
-                        signupPage.getEnterAccountInfoTitle().getText(),
-                        "ENTER ACCOUNT INFORMATION"
-                )
-        );
+        Assert.assertEquals(signupPage.getEnterAccountInfoTitle().getText(), "ENTER ACCOUNT INFORMATION");
 
-        signupPage.fillAccountInformation("male", "Tester123", 14, 8, 1997);
+        signupPage.fillAccountInformation("male", AccountApi.PASSWORD, 14, 8, 1997);
 
         signupPage.fillAddressInformation(
                 "Tester",
@@ -64,44 +49,20 @@ public class RegisterUserTest extends BaseTest {
                 "+1 555-123-4567"
         );
 
+        account = newAccount;
         accountCreatedPage = signupPage.clickCreateAccountButton();
 
-        softAssert.assertEquals(
-                accountCreatedPage.getAccountCreatedTitle().getText(),
-                "ACCOUNT CREATED!",
-                String.format(
-                        "Element text is %s instead of %s",
-                        accountCreatedPage.getAccountCreatedTitle().getText(),
-                        "ACCOUNT CREATED!"
-                )
-        );
+        Assert.assertEquals(accountCreatedPage.getAccountCreatedTitle().getText(), "ACCOUNT CREATED!");
 
         loggedInHomePage = accountCreatedPage.clickContinueButton();
 
-        softAssert.assertEquals(
-                loggedInHomePage.getHeader().getLoggedInAsTitle().getText(),
-                "Logged in as Tester",
-                String.format(
-                        "Element text is %s instead of %s",
-                        loggedInHomePage.getHeader().getLoggedInAsTitle().getText(),
-                        "Logged in as Tester"
-                )
-        );
+        Assert.assertEquals(loggedInHomePage.getHeader().getLoggedInAsTitle().getText(), "Logged in as Tester");
 
         accountDeletedPage = loggedInHomePage.getHeader().clickDeleteAccountButton();
 
-        softAssert.assertEquals(
-                accountDeletedPage.getAccountDeletedTitle().getText(),
-                "ACCOUNT DELETED!",
-                String.format(
-                        "Element text is %s instead of %s",
-                        accountDeletedPage.getAccountDeletedTitle().getText(),
-                        "ACCOUNT DELETED!"
-                )
-        );
+        Assert.assertEquals(accountDeletedPage.getAccountDeletedTitle().getText(), "ACCOUNT DELETED!");
 
+        account = null;
         accountDeletedPage.clickContinueButton();
-
-        softAssert.assertAll();
     }
 }

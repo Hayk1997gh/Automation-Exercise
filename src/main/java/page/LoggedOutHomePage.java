@@ -3,10 +3,15 @@ package page;
 import static setup.DriverFactory.getDriver;
 
 import constant.LoggedOutHomePageConstants;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.testng.Assert;
 
 public class LoggedOutHomePage extends BasePage<LoggedOutHomePage> {
+
+    @FindBy(id = LoggedOutHomePageConstants.HOME_CAROUSEL_ID)
+    WebElement homeCarousel;
 
     @FindBy(xpath = LoggedOutHomePageConstants.AUTOMATION_EXERCISE_DESC_TITLE_LOCATOR)
     WebElement automationExerciseDescription;
@@ -22,6 +27,16 @@ public class LoggedOutHomePage extends BasePage<LoggedOutHomePage> {
 
     public WebElement getAutomationExerciseDescription() {
         return waitForElementToBeDisplayed(automationExerciseDescription);
+    }
+
+    @Override
+    protected void isLoaded() {
+        Assert.assertEquals(getCurrentUrl(), BASE_URL, "Expected the home page URL");
+        try {
+            waitForElementToBeDisplayed(homeCarousel);
+        } catch (TimeoutException e) {
+            throw new AssertionError("The home page carousel is not visible. Page title: " + getDriver().getTitle(), e);
+        }
     }
 
     public Header getHeader() {

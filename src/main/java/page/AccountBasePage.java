@@ -5,7 +5,7 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import setup.DriverFactory;
 
-public abstract class AccountBasePage extends BasePage<AccountCreatedPage> {
+public abstract class AccountBasePage<T extends AccountBasePage<T>> extends BasePage<T> {
 
     @FindBy(xpath = AccountBasePageConstants.CONTINUE_BUTTON_LOCATOR)
     WebElement continueButton;
@@ -14,8 +14,7 @@ public abstract class AccountBasePage extends BasePage<AccountCreatedPage> {
         super(DriverFactory.getDriver());
     }
 
-    public LoggedInHomePage clickContinueButton() {
+    protected void clickContinue() {
         clickButton(continueButton);
-        return new LoggedInHomePage();
     }
 }

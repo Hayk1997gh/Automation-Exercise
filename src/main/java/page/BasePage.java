@@ -11,12 +11,13 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.LoadableComponent;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
+import util.Helper;
 
 public abstract class BasePage<T extends LoadableComponent<T>> extends LoadableComponent<T> {
 
     private final WebDriver driver;
     private final WebDriverWait wait;
-    private static final String BASE_URL = "https://automationexercise.com/";
+    protected static final String BASE_URL = "https://automationexercise.com/";
 
     BasePage(final WebDriver driver) {
         this.driver = driver;
@@ -53,6 +54,8 @@ public abstract class BasePage<T extends LoadableComponent<T>> extends LoadableC
 
     @Override
     protected void load() {
-        getDriver().get(BASE_URL);
+        String originalWindow = driver.getWindowHandle();
+        driver.get(BASE_URL);
+        Helper.closeCurrentTabAndSwitchToMain(driver, originalWindow);
     }
 }

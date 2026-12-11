@@ -1,28 +1,29 @@
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 import org.testng.Assert;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import org.testng.asserts.SoftAssert;
-import page.AccountCreatedPage;
 import page.AccountDeletedPage;
 import page.CartPage;
 import page.CheckoutPage;
 import page.LoggedInHomePage;
 import page.LoggedOutHomePage;
 import page.LoginSignupPage;
+import page.OrderItem;
 import page.PaymentPage;
-import page.SignupPage;
+import page.ProductComponent;
 import setup.BaseTest;
+import util.AccountApi;
 
 public class LoginBeforeCheckoutTest extends BaseTest {
 
-    SoftAssert softAssert = new SoftAssert();
     LoggedOutHomePage loggedOutHomePage;
     LoggedInHomePage loggedInHomePage;
     LoginSignupPage loginSignUpPage;
-    SignupPage signupPage;
-    AccountCreatedPage accountCreatedPage;
     CartPage cartPage;
     CheckoutPage checkoutPage;
     PaymentPage paymentPage;
@@ -40,61 +41,44 @@ public class LoginBeforeCheckoutTest extends BaseTest {
 
     @BeforeClass(description = "Register User")
     public void registerUser() {
-        loggedOutHomePage = new LoggedOutHomePage().open(LoggedOutHomePage.class);
-
-        loginSignUpPage = loggedOutHomePage.getHeader().clickLoginSignUpButton();
-
-        loginSignUpPage.fillNameField("Tester");
-        loginSignUpPage.fillEmailField("Tester@yopmail.com");
-
-        signupPage = loginSignUpPage.clickSignupButton();
-
-        signupPage.fillAccountInformation("male", "Tester123", 14, 8, 1997);
-
-        signupPage.fillAddressInformation(
-                "Tester",
-                "Automation",
-                "ABC Corporation",
-                "123 Main Street",
-                "Apartment 456",
-                "United States",
-                "California",
-                "Los Angeles",
-                "90001",
-                "+1 555-123-4567"
-        );
-
-        accountCreatedPage = signupPage.clickCreateAccountButton();
-
-        loggedInHomePage = accountCreatedPage.clickContinueButton();
-
-        loggedInHomePage.getHeader().clickLogoutButton();
+        account = new AccountApi();
+        account.createAccount(Map.ofEntries(
+                Map.entry("name", "Tester"),
+                Map.entry("title", "Mr"),
+                Map.entry("birth_date", "14"),
+                Map.entry("birth_month", "8"),
+                Map.entry("birth_year", "1997"),
+                Map.entry("firstname", "Tester"),
+                Map.entry("lastname", "Automation"),
+                Map.entry("company", "ABC Corporation"),
+                Map.entry("address1", "123 Main Street"),
+                Map.entry("address2", "Apartment 456"),
+                Map.entry("country", "United States"),
+                Map.entry("state", "California"),
+                Map.entry("city", "Los Angeles"),
+                Map.entry("zipcode", "90001"),
+                Map.entry("mobile_number", "+1 555-123-4567")
+        ));
     }
-
 
     @Test(description = "Test Case 16: Place Order: Login before Checkout")
     public void registerUserTest() {
+        loggedOutHomePage = new LoggedOutHomePage().open(LoggedOutHomePage.class);
         loginSignUpPage = loggedOutHomePage.getHeader().clickLoginSignUpButton();
 
-        loginSignUpPage.fillLoginEmailField("Tester@yopmail.com");
-        loginSignUpPage.fillLoginPasswordField("Tester123");
+        loginSignUpPage.fillLoginEmailField(account.getEmail());
+        loginSignUpPage.fillLoginPasswordField(AccountApi.PASSWORD);
 
         loggedInHomePage = loginSignUpPage.clickLoginButton();
 
-        softAssert.assertEquals(
-                loggedInHomePage.getHeader().getLoggedInAsTitle().getText(),
-                "Logged in as Tester",
-                String.format(
-                        "Element text is %s instead of %s",
-                        loggedInHomePage.getHeader().getLoggedInAsTitle().getText(),
-                        "Logged in as Tester"
-                )
-        );
+        Assert.assertEquals(loggedInHomePage.getHeader().getLoggedInAsTitle().getText(), "Logged in as Tester");
 
-        List<String> itemsPrices = loggedInHomePage.getFeaturedItemsPrices(3);
-        List<String> itemsDescriptions = loggedInHomePage.getFeaturedItemsDescriptions(3);
+        List<ProductComponent> products = loggedInHomePage.getFeaturedItems(3);
+        List<OrderItem> expectedItems = products.stream()
+                .map(product -> new OrderItem(product.getDescription().getText(), product.getPrice().getText()))
+                .toList();
 
-        loggedInHomePage.clickFeaturedItemsAddToCardButtons(3);
+        loggedInHomePage.clickFeaturedItemsAddToCardButtons(products);
 
         cartPage = loggedInHomePage.getHeader().clickCartButton();
 
@@ -105,42 +89,29 @@ public class LoginBeforeCheckoutTest extends BaseTest {
         List<String> actualDeliveryAddress = checkoutPage.getDeliveryAddressItems();
         List<String> actualBillingAddress = checkoutPage.getBillingAddressItems();
 
+        SoftAssert softAssert = new SoftAssert();
         softAssert.assertEquals(actualDeliveryAddress, expectedAddress);
         softAssert.assertEquals(actualBillingAddress, expectedAddress);
 
-        softAssert.assertEquals(itemsDescriptions, checkoutPage.getReviewYourOrderDescriptions());
-        softAssert.assertEquals(itemsPrices, checkoutPage.getReviewYourOrderPrices());
+        softAssert.assertEquals(checkoutPage.getOrderItems(), expectedItems, "Checkout descriptions and prices");
 
         checkoutPage.fillCommentField("Adding products");
 
         paymentPage = checkoutPage.clickPlaceOrderButton();
 
-        paymentPage.enterPaymentDetails("John Doe", "4242 4242 4242 4242", "123", "08", "2025");
+        YearMonth expiration = YearMonth.now().plusYears(2);
+        paymentPage.enterPaymentDetails("John Doe", "4242 4242 4242 4242", "123",
+                expiration.format(DateTimeFormatter.ofPattern("MM")), String.valueOf(expiration.getYear()));
 
         paymentPage.clickPayAndConfirmOrderButtonButton();
 
-        softAssert.assertEquals(
-                paymentPage.getCongratsDesc().getText(),
-                "Congratulations! Your order has been confirmed!",
-                String.format(
-                        "Element text is %s instead of %s",
-                        paymentPage.getCongratsDesc().getText(),
-                        "Congratulations! Your order has been confirmed!"
-                )
-        );
+        Assert.assertEquals(paymentPage.getCongratsDesc().getText(), "Congratulations! Your order has been confirmed!");
 
         accountDeletedPage = paymentPage.getHeader().clickDeleteAccountButton();
 
-        softAssert.assertEquals(
-                accountDeletedPage.getAccountDeletedTitle().getText(),
-                "ACCOUNT DELETED!",
-                String.format(
-                        "Element text is %s instead of %s",
-                        accountDeletedPage.getAccountDeletedTitle().getText(),
-                        "ACCOUNT DELETED!"
-                )
-        );
+        Assert.assertEquals(accountDeletedPage.getAccountDeletedTitle().getText(), "ACCOUNT DELETED!");
 
+        account = null;
         accountDeletedPage.clickContinueButton();
 
         softAssert.assertAll();
