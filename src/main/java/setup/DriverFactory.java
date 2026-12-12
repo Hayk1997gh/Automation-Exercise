@@ -1,17 +1,15 @@
 package setup;
 
-import java.io.File;
+import java.util.List;
+import java.util.Map;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.NoSuchSessionException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import util.Helper;
 
 public class DriverFactory {
     private static final ThreadLocal<WebDriver> drivers = new ThreadLocal<>();
-    private static final int LAST_CHROME_WITH_MANIFEST_V2 = 138;
 
     private DriverFactory() {
     }
@@ -27,25 +25,16 @@ public class DriverFactory {
             }
             quitDriver();
         }
-        WebDriverManager manager = WebDriverManager.chromedriver();
-        manager.setup();
-        ChromeOptions options = new ChromeOptions();
-        File adBlocker = new File("src/main/java/extension/ad_blocker.crx");
-        String version = manager.getDownloadedDriverVersion();
-        boolean useAdBlocker = adBlocker.isFile() && version != null
-                && Integer.parseInt(version.split("\\.")[0]) <= LAST_CHROME_WITH_MANIFEST_V2;
-        if (useAdBlocker) {
-            options.addExtensions(adBlocker);
-        }
-        driver = new ChromeDriver(options);
-        drivers.set(driver);
+        WebDriverManager.chromedriver().setup();
+        ChromeDriver chrome = new ChromeDriver();
+        drivers.set(chrome);
         try {
-            String originalWindow = driver.getWindowHandle();
-            driver.manage().window().maximize();
-            if (useAdBlocker) {
-                Helper.closeCurrentTabAndSwitchToMain(driver, originalWindow);
-            }
-            return driver;
+            // Block the AdSense loader before the first page can register a vignette.
+            chrome.executeCdpCommand("Network.enable", Map.of());
+            chrome.executeCdpCommand("Network.setBlockedURLs", Map.of("urls",
+                    List.of("https://pagead2.googlesyndication.com/*")));
+            chrome.manage().window().maximize();
+            return chrome;
         } catch (RuntimeException e) {
             try {
                 quitDriver();

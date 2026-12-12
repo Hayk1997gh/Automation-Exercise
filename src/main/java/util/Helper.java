@@ -1,10 +1,6 @@
 package util;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.NoSuchWindowException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.interactions.Actions;
@@ -28,28 +24,5 @@ public class Helper {
                 return rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.left >= 0
                     && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
                 """, element);
-    }
-
-    public static void closeCurrentTabAndSwitchToMain(final WebDriver driver, final String originalWindow) {
-        Set<String> otherWindows = new HashSet<>(driver.getWindowHandles());
-        otherWindows.remove(originalWindow);
-        if (otherWindows.isEmpty()) {
-            return;
-        }
-        try {
-            for (String handle : otherWindows) {
-                try {
-                    driver.switchTo().window(handle);
-                    String url = driver.getCurrentUrl();
-                    if (url.matches("https://getadblock\\.com/(?:[a-z]{2}(?:-[A-Za-z]{2})?/)?installed/?(?:[?#].*)?")
-                            || url.startsWith("chrome-extension://gighmmpiobklfepjocnamgkkbiglidom/")) {
-                        driver.close();
-                    }
-                } catch (NoSuchWindowException ignored) {
-                }
-            }
-        } finally {
-            driver.switchTo().window(originalWindow);
-        }
     }
 }

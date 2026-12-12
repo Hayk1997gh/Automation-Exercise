@@ -11,7 +11,6 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.LoadableComponent;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
-import util.Helper;
 
 public abstract class BasePage<T extends LoadableComponent<T>> extends LoadableComponent<T> {
 
@@ -54,8 +53,6 @@ public abstract class BasePage<T extends LoadableComponent<T>> extends LoadableC
 
     @Override
     protected void load() {
-        String originalWindow = driver.getWindowHandle();
         driver.get(BASE_URL);
-        Helper.closeCurrentTabAndSwitchToMain(driver, originalWindow);
     }
 }
