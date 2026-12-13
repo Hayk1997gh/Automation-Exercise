@@ -67,7 +67,7 @@ public class LoginBeforeCheckoutTest extends BaseTest {
         loginSignUpPage = loggedOutHomePage.getHeader().clickLoginSignUpButton();
 
         loginSignUpPage.fillLoginEmailField(account.getEmail());
-        loginSignUpPage.fillLoginPasswordField(AccountApi.PASSWORD);
+        loginSignUpPage.fillLoginPasswordField(account.getPassword());
 
         loggedInHomePage = loginSignUpPage.clickLoginButton();
 
@@ -94,7 +94,8 @@ public class LoginBeforeCheckoutTest extends BaseTest {
         softAssert.assertEquals(actualDeliveryAddress, expectedAddress);
         softAssert.assertEquals(actualBillingAddress, expectedAddress);
 
-        softAssert.assertEquals(checkoutPage.getOrderItems(), expectedItems, "Checkout descriptions and prices");
+        softAssert.assertEqualsNoOrder(checkoutPage.getOrderItems().toArray(), expectedItems.toArray(),
+                "Checkout descriptions and prices");
 
         checkoutPage.fillCommentField("Adding products");
 

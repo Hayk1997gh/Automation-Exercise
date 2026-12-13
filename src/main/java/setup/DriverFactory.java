@@ -36,11 +36,7 @@ public class DriverFactory {
             chrome.manage().window().maximize();
             return chrome;
         } catch (RuntimeException e) {
-            try {
-                quitDriver();
-            } catch (RuntimeException cleanupFailure) {
-                e.addSuppressed(cleanupFailure);
-            }
+            quitDriver();
             throw e;
         }
     }

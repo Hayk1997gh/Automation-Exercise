@@ -13,71 +13,51 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.openqa.selenium.json.Json;
+import com.google.gson.Gson;
 
 public class AccountApi {
-    public static final String PASSWORD = "Tester123";
     private static final URI API_URL = URI.create("https://automationexercise.com/api/");
     private static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private static final Gson JSON = new Gson();
 
     private final String email = "Tester-" + UUID.randomUUID() + "@yopmail.com";
-    private boolean creationRejected;
+    private final String password = UUID.randomUUID().toString();
 
     public String getEmail() {
         return email;
     }
 
+    public String getPassword() {
+        return password;
+    }
+
     public void createAccount(final Map<String, String> details) {
-        Response result = send("POST", "createAccount", details);
-        if (result.code() != 201) {
-            creationRejected = result.code() >= 400 && result.code() < 500;
-            throw new IllegalStateException("Account creation failed: " + result);
+        HttpResponse<String> response = send("POST", "createAccount", details);
+        int status = response.statusCode();
+        int code = isHttpSuccess(status) ? readResponse(response).responseCode() : status;
+        if (code != 201) {
+            throw new IllegalStateException("Account creation failed (HTTP " + status + ", code " + code + ")");
         }
     }
 
     public void deleteAccount() {
-        if (creationRejected) {
+        HttpResponse<String> response = send("DELETE", "deleteAccount", Map.of());
+        int status = response.statusCode();
+        if (status != 200) {
+            throw new IllegalStateException("deleteAccount returned HTTP " + status);
+        }
+
+        Response result = readResponse(response);
+        if (result.responseCode() == 200 || result.accountNotFound()) {
             return;
         }
-        Response result = send("DELETE", "deleteAccount", Map.of());
-        if (result.code() == 404 && ("Account not found!".equalsIgnoreCase(result.message())
-                || "User not found!".equalsIgnoreCase(result.message()))) {
-            return;
-        }
-        if (result.code() != 200) {
-            throw new IllegalStateException("Account cleanup failed: " + result);
-        }
+        throw new IllegalStateException("Account cleanup failed (HTTP " + status + "): " + result);
     }
 
-    private Response send(final String method, final String endpoint, final Map<String, String> details) {
-        Map<String, String> fields = new HashMap<>(details);
-        fields.put("email", email);
-        fields.put("password", PASSWORD);
-        String form = fields.entrySet().stream()
-                .map(field -> field.getKey() + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8))
-                .collect(Collectors.joining("&"));
-        HttpRequest request = HttpRequest.newBuilder(API_URL.resolve(endpoint))
-                .timeout(Duration.ofSeconds(20))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .method(method, HttpRequest.BodyPublishers.ofString(form))
-                .build();
+    private HttpResponse<String> send(final String method, final String endpoint, final Map<String, String> details) {
+        HttpRequest request = buildRequest(method, endpoint, details);
         try {
-            HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
-            int status = response.statusCode();
-            if (method.equals("POST") && status >= 400 && status < 500) {
-                creationRejected = true;
-            }
-            if ((status < 200 || status >= 300) && !(status == 404 && method.equals("DELETE"))) {
-                throw new IllegalStateException(endpoint + " returned HTTP " + status);
-            }
-            Map<String, Object> body = new Json().toType(response.body(), Json.MAP_TYPE);
-            if (!(body.get("responseCode") instanceof Number code) || !(body.get("message") instanceof String message)) {
-                throw new IllegalStateException(endpoint + " returned an invalid account response");
-            }
-            if (status == 404 && code.intValue() != 404) {
-                throw new IllegalStateException(endpoint + " returned HTTP 404 with responseCode " + code);
-            }
-            return new Response(code.intValue(), message);
+            return CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
             throw new IllegalStateException("Could not reach " + endpoint, e);
         } catch (InterruptedException e) {
@@ -86,6 +66,31 @@ public class AccountApi {
         }
     }
 
-    private record Response(int code, String message) {
+    private HttpRequest buildRequest(final String method, final String endpoint, final Map<String, String> details) {
+        Map<String, String> fields = new HashMap<>(details);
+        fields.put("email", email);
+        fields.put("password", password);
+        String form = fields.entrySet().stream()
+                .map(field -> field.getKey() + "=" + URLEncoder.encode(field.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+        return HttpRequest.newBuilder(API_URL.resolve(endpoint))
+                .timeout(Duration.ofSeconds(20))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .method(method, HttpRequest.BodyPublishers.ofString(form))
+                .build();
+    }
+
+    private boolean isHttpSuccess(final int status) {
+        return status >= 200 && status < 300;
+    }
+
+    private Response readResponse(final HttpResponse<String> response) {
+        return JSON.fromJson(response.body(), Response.class);
+    }
+
+    private record Response(int responseCode, String message) {
+        boolean accountNotFound() {
+            return responseCode == 404 && "Account not found!".equals(message);
+        }
     }
 }

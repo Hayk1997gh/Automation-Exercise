@@ -10,7 +10,7 @@ import org.testng.Assert;
 
 public class LoggedOutHomePage extends BasePage<LoggedOutHomePage> {
 
-    @FindBy(id = LoggedOutHomePageConstants.HOME_CAROUSEL_ID)
+    @FindBy(id = LoggedOutHomePageConstants.HOME_CAROUSEL_LOCATOR)
     WebElement homeCarousel;
 
     @FindBy(xpath = LoggedOutHomePageConstants.AUTOMATION_EXERCISE_DESC_TITLE_LOCATOR)

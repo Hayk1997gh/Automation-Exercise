@@ -34,7 +34,7 @@ public class RegisterUserTest extends BaseTest {
 
         Assert.assertEquals(signupPage.getEnterAccountInfoTitle().getText(), "ENTER ACCOUNT INFORMATION");
 
-        signupPage.fillAccountInformation("male", AccountApi.PASSWORD, 14, 8, 1997);
+        signupPage.fillAccountInformation("male", newAccount.getPassword(), 14, 8, 1997);
 
         signupPage.fillAddressInformation(
                 "Tester",
