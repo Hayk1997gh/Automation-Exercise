@@ -8,6 +8,7 @@ import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 import setup.DriverFactory;
@@ -17,7 +18,7 @@ public class LoggedInHomePage extends BasePage<LoggedInHomePage> {
     @FindBy(xpath = LoggedInHomePageConstants.FEATURED_ITEMS_LOCATOR)
     List<WebElement> featuredItems;
 
-    @FindBy(xpath = LoggedInHomePageConstants.CONTINUE_SHOPPING_BUTTON_LOCATOR)
+    @FindBy(css = LoggedInHomePageConstants.CONTINUE_SHOPPING_BUTTON_LOCATOR)
     WebElement continueShoppingButton;
 
     private final Header header;
@@ -39,7 +40,9 @@ public class LoggedInHomePage extends BasePage<LoggedInHomePage> {
     }
 
     void clickContinueShoppingButton() {
-        clickButton(continueShoppingButton);
+        WebDriverWait wait = new WebDriverWait(DriverFactory.getDriver(), Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.elementToBeClickable(continueShoppingButton)).click();
+        wait.until(ExpectedConditions.invisibilityOf(continueShoppingButton));
     }
 
     public void clickFeaturedItemsAddToCardButtons(final List<ProductComponent> products) {
