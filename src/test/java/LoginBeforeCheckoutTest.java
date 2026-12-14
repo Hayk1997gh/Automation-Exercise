@@ -62,7 +62,7 @@ public class LoginBeforeCheckoutTest extends BaseTest {
     }
 
     @Test(description = "Test Case 16: Place Order: Login before Checkout")
-    public void registerUserTest() {
+    public void loginBeforeCheckoutTest() {
         loggedOutHomePage = new LoggedOutHomePage().open(LoggedOutHomePage.class);
         loginSignUpPage = loggedOutHomePage.getHeader().clickLoginSignUpButton();
 
